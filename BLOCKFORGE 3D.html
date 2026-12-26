@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BLOCKFORGE 3D</title>
+<meta name="claude:search" content="Editor 3D en el navegador para crear muebles, estatuas y objetos con las entidades block_display, item_display y text_display de Minecraft Java 1.20.5 a 1.21.4. Se coloca, rota y escala piezas, y se exporta un único comando /summon. Estética de estudio CAD oscuro, parecido a Blender.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#0C0D10;--pn:#14161B;--bd:#252830;--tx:#F3F4F6;--t2:#8B92A5;--ac:#10B981;--r:#EF4444;--g:#22C55E;--b:#3B82F6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font:13px 'Space Grotesk',Inter,system-ui,sans-serif}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.pn{position:fixed;background:var(--pn);border:1px solid var(--bd);border-radius:4px}
+#top{top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:5px 8px;max-width:calc(100vw - 16px);overflow-x:auto;white-space:nowrap}
+#left{top:64px;left:8px;width:220px;bottom:8px;display:flex;flex-direction:column}
+#right{top:64px;right:8px;width:260px;bottom:8px;overflow-y:auto}
+.logo{font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:6px;padding-right:8px;border-right:1px solid var(--bd)}
+.logo i{width:12px;height:12px;background:var(--ac);display:inline-block;box-shadow:3px 3px 0 #0a6b4b}
+button,select,input{font:inherit;color:var(--tx)}
+button{background:#1b1e25;border:1px solid var(--bd);border-radius:3px;padding:5px 9px;cursor:pointer}
+button:hover{border-color:#3a3f4c}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+button.on{background:var(--ac);border-color:var(--ac);color:#04130d;font-weight:700}
+button kbd{font:11px 'JetBrains Mono',monospace;color:var(--t2);margin-left:4px}button.on kbd{color:#04130d}
+#exp{background:var(--ac);border-color:var(--ac);color:#04130d;font-weight:700}
+select,input[type=text],input[type=number]{background:#0f1115;border:1px solid var(--bd);border-radius:3px;padding:5px 6px;width:100%}
+.h{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--bd);color:var(--t2)}
+.h b{color:var(--tx);font-weight:500}
+#list{overflow-y:auto;flex:1}
+.it{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #1b1e25;cursor:pointer}
+.it.s{background:#10281f;box-shadow:inset 2px 0 var(--ac)}
+.it span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it small{font:10px 'JetBrains Mono',monospace;color:var(--t2)}
+.it button{padding:1px 6px;background:none;border-color:transparent;color:var(--t2)}.it button:hover{color:var(--tx);border-color:var(--bd)}
+.sec{padding:10px;border-bottom:1px solid var(--bd)}
+.sec label{display:block;color:var(--t2);margin:0 0 4px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px}
+.row div{position:relative}.row div:before{content:attr(data-a);position:absolute;left:5px;top:50%;transform:translateY(-50%);font:600 10px 'JetBrains Mono',monospace}
+.row input{padding-left:17px;font-family:'JetBrains Mono',monospace;font-size:12px}
+[data-a=X]:before{color:var(--r)}[data-a=Y]:before{color:var(--g)}[data-a=Z]:before{color:var(--b)}
+.empty{padding:16px 12px;color:var(--t2);line-height:1.5}
+#md{position:fixed;inset:0;background:rgba(5,6,8,.75);display:none;align-items:center;justify-content:center;z-index:9;padding:12px}
+#md.o{display:flex}
+#box{background:var(--pn);border:1px solid var(--bd);border-radius:4px;width:min(760px,100%);max-height:90vh;overflow:auto;padding:16px}
+#out{font:12px/1.5 'JetBrains Mono',monospace;background:#0a0b0e;border:1px solid var(--bd);border-radius:3px;padding:10px;max-height:34vh;overflow:auto;word-break:break-all;color:#b7f5da;margin:10px 0}
+.cnt{font:12px 'JetBrains Mono',monospace}.ok{color:var(--g)}.wr{color:#F59E0B}
+ol{color:var(--t2);line-height:1.7;padding-left:18px;margin:10px 0 0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ac);color:#04130d;padding:6px 12px;border-radius:3px;font-weight:700;display:none;z-index:10}
+@media(max-width:720px){#left{width:150px}#right{width:190px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="top" class="pn">
+ <div class="logo"><i></i>BLOCKFORGE 3D</div>
+ <button data-m="translate" class="on">Mover<kbd>W</kbd></button><button data-m="rotate">Rotar<kbd>E</kbd></button><button data-m="scale">Escalar<kbd>R</kbd></button>
+ <button id="snap" class="on">Snap 0.125</button><button id="man" class="on">Maniquí</button>
+ <select id="tpl" style="width:auto"><option value="">Plantillas rápidas…</option><option value="sword">Espada clavada en piedra</option><option value="throne">Trono medieval</option><option value="sign">Cartel holográfico</option></select>
+ <button id="exp">EXPORTAR /SUMMON</button>
+</div>
+<div id="left" class="pn"><div class="h"><b>Capas</b><span><button id="ab" title="Añadir bloque">+Bloque</button> <button id="ai" title="Añadir ítem">+Ítem</button> <button id="at" title="Añadir texto">+Texto</button></span></div><div id="list"></div></div>
+<div id="right" class="pn"><div class="h"><b>Inspector</b></div><div id="insp"></div></div>
+<div id="md"><div id="box"><b style="font-size:16px">Comando /summon</b>
+ <div id="out"></div><div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="cnt" id="cnt"></span><span><button id="cp" class="on">Copiar</button> <button id="cl">Cerrar</button></span></div>
+ <ol><li>Abre un mundo de Minecraft Java 1.20.5 o superior con trucos activados.</li><li>Si pasa de 256 caracteres, pégalo en un bloque de comandos (la barra del chat no lo admite).</li><li>Colócate donde quieras la base; las piezas salen relativas a <code>~ ~ ~</code>. La cara frontal de los textos mira al sur (+Z).</li></ol></div></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
+const $=s=>document.querySelector(s),toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1600)};
+try{
+/* ---------- texturas procedurales ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const mk=fn=>{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');fn(x);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t};
+const nz=(x,b,cs,p=.4)=>{x.fillStyle=b;x.fillRect(0,0,16,16);for(let i=0;i<16;i++)for(let j=0;j<16;j++)if(rnd()<p){x.fillStyle=cs[rnd()*cs.length|0];x.fillRect(i,j,1,1)}};
+const px=(x,c,l)=>{x.fillStyle=c;l.forEach(([a,b])=>x.fillRect(a,b,1,1))};
+const bord=(x,c)=>{x.strokeStyle=c;x.lineWidth=1;x.strokeRect(.5,.5,15,15)};
+const diag=(x,c,a,b,w=1)=>{x.fillStyle=c;for(let i=a;i<=b;i++)x.fillRect(i,15-i,w,1)};
+const M={
+stone:{n:'Piedra',id:'stone',k:'block',d:x=>nz(x,'#7f7f7f',['#6d6d6d','#8e8e8e','#767676'])},
+stone_bricks:{n:'Ladrillos de piedra',id:'stone_bricks',k:'block',d:x=>{nz(x,'#7a7a7a',['#6c6c6c','#868686'],.3);x.fillStyle='#4f4f4f';[0,5,10,15].forEach(y=>x.fillRect(0,y,16,1));[[0,5,12],[5,10,6],[10,15,12]].forEach(([a,b,c])=>x.fillRect(c%16,a,1,b-a));x.fillRect(4,0,1,5);x.fillRect(11,10,1,5)}},
+oak_planks:{n:'Tablones de roble',id:'oak_planks',k:'block',d:x=>{nz(x,'#a8844f',['#9a7646','#b5915a'],.3);x.fillStyle='#6e5230';[3,7,11,15].forEach(y=>x.fillRect(0,y,16,1))}},
+oak_log:{n:'Tronco de roble',id:'oak_log',k:'block',d:x=>{x.fillStyle='#6b5230';x.fillRect(0,0,16,16);for(let i=0;i<16;i++){x.fillStyle=['#5a4326','#7a5f3a','#4d391f'][rnd()*3|0];x.fillRect(i,0,1,16)}}},
+gold_block:{n:'Bloque de oro',id:'gold_block',k:'block',d:x=>{nz(x,'#f7d23e',['#fff08a','#e8b92a'],.35);bord(x,'#c8921a')}},
+iron_block:{n:'Bloque de hierro',id:'iron_block',k:'block',d:x=>{nz(x,'#d8d8d8',['#eee','#c4c4c4'],.3);bord(x,'#a9a9a9')}},
+diamond_block:{n:'Bloque de diamante',id:'diamond_block',k:'block',d:x=>{nz(x,'#4fd8d0',['#9bf2ec','#33b9b2'],.35);bord(x,'#2a9a94')}},
+emerald_block:{n:'Bloque de esmeralda',id:'emerald_block',k:'block',d:x=>{nz(x,'#19b04a',['#5bea86','#0f8a37'],.35);bord(x,'#0c6a2a')}},
+obsidian:{n:'Obsidiana',id:'obsidian',k:'block',d:x=>nz(x,'#14101f',['#2a1d4a','#0b0812','#3a2a63'],.35)},
+red_wool:{n:'Lana roja',id:'red_wool',k:'block',d:x=>nz(x,'#a8201a',['#8e1914','#c02a22'],.5)},
+glass:{n:'Cristal',id:'glass',k:'block',tr:1,d:x=>{x.clearRect(0,0,16,16);x.fillStyle='rgba(190,225,240,.18)';x.fillRect(0,0,16,16);bord(x,'#cfe9f2');px(x,'#fff',[[2,2],[3,2],[2,3],[5,3],[4,4]])}},
+magma_block:{n:'Bloque de magma',id:'magma_block',k:'block',em:'#ff5a10',d:x=>{nz(x,'#4a1608',['#ff7a1a','#ffb347','#2a0c04'],.45);x.fillStyle='#ff7a1a';[[2,3,5,1],[8,9,5,1],[1,12,4,1],[10,2,1,4]].forEach(a=>x.fillRect(...a))}},
+glowstone:{n:'Piedra luminosa',id:'glowstone',k:'block',em:'#ffcc66',d:x=>nz(x,'#c99a4b',['#ffe08a','#a87a32','#fff0b0'],.55)},
+diamond_sword:{n:'Espada de diamante',id:'diamond_sword',k:'item',d:x=>{x.clearRect(0,0,16,16);diag(x,'#4fd8d0',3,12,2);diag(x,'#c8fffb',4,12,1);px(x,'#1c7a75',[[12,3],[13,2],[13,3]]);x.fillStyle='#5b4423';x.fillRect(2,11,4,1);x.fillRect(4,9,1,4);diag(x,'#6b5230',1,3);px(x,'#3d2c14',[[1,15],[0,15]])}},
+stick:{n:'Palo',id:'stick',k:'item',d:x=>{x.clearRect(0,0,16,16);diag(x,'#8a6a3a',2,13);diag(x,'#6b5230',3,12,0)}},
+emerald:{n:'Esmeralda',id:'emerald',k:'item',d:x=>{x.clearRect(0,0,16,16);x.fillStyle='#1bbf50';[[6,2,4,1],[4,3,8,1],[3,4,10,6],[4,10,8,1],[6,11,4,1],[7,12,2,1]].forEach(a=>x.fillRect(...a));px(x,'#8dffb0',[[5,4],[6,4],[5,5]]);px(x,'#0b7a2e',[[10,9],[9,10],[8,11]])}}
+};
+for(const k in M){const m=M[k];m.t=mk(m.d);const o={map:m.t,transparent:!!(m.tr||m.k==='item'),alphaTest:m.k==='item'?.3:0,side:m.k==='item'?THREE.DoubleSide:THREE.FrontSide};
+ if(m.em){o.emissive=new THREE.Color(m.em);o.emissiveMap=m.t;o.emissiveIntensity=.55}
+ if(m.tr){o.depthWrite=false;o.alphaTest=.01}
+ m.mat=new THREE.MeshLambertMaterial(o)}
+
+/* ---------- escena ---------- */
+const cv=$('#c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const sc=new THREE.Scene();sc.background=new THREE.Color('#0C0D10');sc.fog=new THREE.Fog('#0C0D10',22,48);
+const cam=new THREE.PerspectiveCamera(50,1,.05,200);cam.position.set(3.6,2.8,4.6);
+sc.add(new THREE.AmbientLight('#ffffff',1.5));const dl=new THREE.DirectionalLight('#ffffff',1.8);dl.position.set(4,8,5);sc.add(dl);
+const orbit=new OrbitControls(cam,cv);orbit.target.set(0,.9,0);orbit.enableDamping=true;orbit.update();
+const grid=(n,o)=>{const g=new THREE.GridHelper(16,n,'#2e333d','#252830');g.material.transparent=true;g.material.opacity=o;g.position.y=-.001;sc.add(g);return g};
+grid(128,.09);grid(64,.16);const g1=grid(16,.55);
+const ax=(c,a,b)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a),new THREE.Vector3(...b)]),new THREE.LineBasicMaterial({color:c}));sc.add(l)};
+ax('#EF4444',[0,0,0],[8,0,0]);ax('#3B82F6',[0,0,0],[0,0,8]);ax('#22C55E',[0,0,0],[0,2,0]);
+const man=new THREE.Group();const mm=new THREE.MeshBasicMaterial({color:'#8B92A5',transparent:true,opacity:.22,depthWrite:false});
+[[.45,.675,.25,0,.3375,0],[.5,.675,.25,0,1.0125,0],[.45,.45,.45,0,1.575,0],[.2,.675,.25,-.35,1.0125,0],[.2,.675,.25,.35,1.0125,0]].forEach(([w,h,d,x,y,z])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm);b.position.set(x,y,z);b.raycast=()=>{};man.add(b)});
+man.position.x=-1.8;sc.add(man);
+
+const tc=new TransformControls(cam,cv);sc.add(tc.getHelper());
+tc.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+tc.addEventListener('objectChange',()=>syncInsp());
+
+/* ---------- piezas ---------- */
+let P=[],sel=null,uid=1;
+const edges=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),edMat=new THREE.LineBasicMaterial({color:'#10B981'});
+function txtTex(p){const c=document.createElement('canvas'),x=c.getContext('2d');const f='bold 48px "JetBrains Mono",monospace';x.font=f;const w=Math.max(120,x.measureText(p.text).width+40);c.width=w;c.height=80;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,w,80);x.font=f;x.fillStyle=p.color;x.textBaseline='middle';x.textAlign='center';x.fillText(p.text,w/2,42);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return[t,w/80*.25]}
+function build(p){
+ let g,m;
+ if(p.type==='text'){const[t,w]=txtTex(p);g=new THREE.PlaneGeometry(w,.25);m=new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide})}
+ else{const d=M[p.mat];g=new THREE.BoxGeometry(1,1,p.type==='item'?.0625:1);m=d.mat}
+ return new THREE.Mesh(g,m)}
+function add(type,mat,pos=[0,.5,0],rot=[0,0,0],scl=[1,1,1],ex={}){
+ const p={id:uid++,type,mat,pos,rot,scl,bright:15,text:'Texto',color:'#10B981',vis:true,...ex};
+ p.name=type==='text'?'Texto':M[mat].n;p.mesh=build(p);p.mesh.userData.p=p;
+ if(type!=='text'){const e=new THREE.LineSegments(edges,edMat);e.visible=false;e.raycast=()=>{};p.mesh.add(e);p.edge=e}
+ p.mesh.position.set(...pos);p.mesh.rotation.set(...rot.map(THREE.MathUtils.degToRad));p.mesh.scale.set(...scl);
+ sc.add(p.mesh);P.push(p);return p}
+function rm(p){if(sel===p)select(null);sc.remove(p.mesh);P=P.filter(q=>q!==p);list()}
+function select(p){sel=p;P.forEach(q=>q.edge&&(q.edge.visible=q===p));if(p&&p.vis){tc.attach(p.mesh)}else tc.detach();list();insp()}
+const snapOn=()=>$('#snap').classList.contains('on');
+function applySnap(){const s=snapOn();tc.setTranslationSnap(s?.125:null);tc.setRotationSnap(s?THREE.MathUtils.degToRad(15):null);tc.setScaleSnap(s?.125:null)}
+function dup(p){const q=add(p.type,p.mat,[...p.pos],[...p.rot],[...p.scl],{bright:p.bright,text:p.text,color:p.color});read(p);q.mesh.position.copy(p.mesh.position).add(new THREE.Vector3(.25,0,.25));q.mesh.quaternion.copy(p.mesh.quaternion);q.mesh.scale.copy(p.mesh.scale);read(q);select(q)}
+function read(p){const m=p.mesh;p.pos=m.position.toArray();p.rot=[m.rotation.x,m.rotation.y,m.rotation.z].map(THREE.MathUtils.radToDeg);p.scl=m.scale.toArray()}
+
+/* ---------- UI ---------- */
+function list(){const L=$('#list');L.innerHTML='';if(!P.length){L.innerHTML='<div class="empty">Escena vacía. Añade una pieza con los botones de arriba o elige una plantilla.</div>';return}
+ P.forEach(p=>{const d=document.createElement('div');d.className='it'+(p===sel?' s':'');d.innerHTML=`<small>${p.type==='block'?'blk':p.type==='item'?'itm':'txt'}</small><span>${p.type==='text'?p.text.replace(/</g,'&lt;'):p.name}</span><button title="Ocultar/mostrar">${p.vis?'◉':'○'}</button><button title="Duplicar">⧉</button><button title="Eliminar">✕</button>`;
+ const b=d.querySelectorAll('button');b[0].onclick=e=>{e.stopPropagation();p.vis=!p.vis;p.mesh.visible=p.vis;if(!p.vis&&sel===p)select(null);else list()};b[1].onclick=e=>{e.stopPropagation();dup(p)};b[2].onclick=e=>{e.stopPropagation();rm(p)};
+ d.onclick=()=>select(p);L.appendChild(d)})}
+const f3=(id,v,s,lab)=>`<label>${lab}</label><div class="row">${['X','Y','Z'].map((a,i)=>`<div data-a="${a}"><input type="number" step="${s}" id="${id}${i}" value="${+v[i].toFixed(4)}"></div>`).join('')}</div>`;
+function insp(){const I=$('#insp'),p=sel;if(!p){I.innerHTML='<div class="empty">Selecciona una pieza en el visor o en Capas para editar sus valores exactos.</div>';return}
+ let h='<div class="sec">';
+ if(p.type==='text')h+=`<label>Texto</label><input type="text" id="tx" value="${p.text.replace(/"/g,'&quot;')}"><label style="margin-top:8px">Color</label><input type="color" id="tc" value="${p.color}" style="width:100%;height:28px;background:#0f1115;border:1px solid var(--bd)">`;
+ else h+=`<label>${p.type==='block'?'Bloque':'Ítem'}</label><select id="mt">${Object.entries(M).filter(([k,m])=>m.k===p.type).map(([k,m])=>`<option value="${k}"${k===p.mat?' selected':''}>${m.n}</option>`).join('')}</select>`;
+ h+='</div><div class="sec">'+f3('p',p.pos,.125,'Posición (bloques)')+f3('r',p.rot,15,'Rotación (°)')+f3('s',p.scl,.125,'Escala')+'</div>';
+ h+=`<div class="sec"><label>Brillo (0–15): <span id="bv" style="font-family:'JetBrains Mono'">${p.bright}</span></label><input type="range" id="br" min="0" max="15" value="${p.bright}" style="width:100%;accent-color:#10B981"></div>`;
+ I.innerHTML=h;
+ I.querySelectorAll('input[type=number]').forEach(e=>e.oninput=()=>{const g=n=>[0,1,2].map(i=>parseFloat($('#'+n+i).value)||0),m=p.mesh;m.position.set(...g('p'));m.rotation.set(...g('r').map(THREE.MathUtils.degToRad));const s=g('s').map(v=>v||.001);m.scale.set(...s);read(p)});
+ const mt=$('#mt');if(mt)mt.onchange=()=>{p.mat=mt.value;p.name=M[p.mat].n;p.mesh.material=M[p.mat].mat;list()};
+ const tx=$('#tx');if(tx){const up=()=>{p.text=tx.value||' ';p.color=$('#tc').value;p.mesh.material.map.dispose();const[t,w]=txtTex(p);p.mesh.material.map=t;p.mesh.material.needsUpdate=true;p.mesh.geometry.dispose();p.mesh.geometry=new THREE.PlaneGeometry(w,.25);list()};tx.oninput=up;$('#tc').oninput=up}
+ $('#br').oninput=e=>{p.bright=+e.target.value;$('#bv').textContent=p.bright}}
+function syncInsp(){const p=sel;if(!p)return;read(p);['p','r','s'].forEach((n,k)=>[0,1,2].forEach(i=>{const e=$('#'+n+i);if(e)e.value=+[p.pos,p.rot,p.scl][k][i].toFixed(4)}))}
+
+/* ---------- interacción ---------- */
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function setMode(m){tc.setMode(m);document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+$('#snap').onclick=e=>{e.currentTarget.classList.toggle('on');applySnap()};
+$('#man').onclick=e=>{e.currentTarget.classList.toggle('on');man.visible=e.currentTarget.classList.contains('on')};
+$('#ab').onclick=()=>select(add('block','stone'));$('#ai').onclick=()=>select(add('item','diamond_sword',[0,.5,0],[0,0,45]));$('#at').onclick=()=>select(add('text',null,[0,1,0]));
+let dn=null;const rc=new THREE.Raycaster(),mv=new THREE.Vector2();
+cv.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>4||tc.dragging)return;if(tc.axis)return;
+ mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(mv,cam);
+ const h=rc.intersectObjects(P.filter(p=>p.vis).map(p=>p.mesh),false)[0];select(h?h.object.userData.p:null)});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+ if(k==='w')setMode('translate');else if(k==='e')setMode('rotate');else if(k==='r')setMode('scale');
+ else if((k==='delete'||k==='backspace')&&sel)rm(sel);else if(k==='d'&&(e.ctrlKey||e.metaKey)&&sel){e.preventDefault();dup(sel)}else if(k==='escape'){$('#md').classList.remove('o');select(null)}});
+
+/* ---------- plantillas ---------- */
+const T={
+sword:()=>{add('block','stone_bricks',[0,.25,0],[0,0,0],[1.5,.5,1.5]);add('block','stone',[0,.75,0],[0,0,0],[1,.5,1]);add('item','diamond_sword',[0,1.45,0],[0,0,45],[1.6,1.6,1])},
+throne:()=>{add('block','stone_bricks',[0,.25,0],[0,0,0],[1.4,.5,1.2]);add('block','red_wool',[0,.6,.05],[0,0,0],[1,.2,.9]);add('block','oak_planks',[0,1.5,-.5],[0,0,0],[1.2,2,.2]);
+ [-.6,.6].forEach(x=>{add('block','oak_log',[x,.95,.05],[0,0,0],[.2,.9,1]);add('block','gold_block',[x,1.5,-.5],[0,0,0],[.25,.25,.25])});add('block','gold_block',[0,2.65,-.5],[0,0,0],[.5,.3,.2]);add('block','diamond_block',[0,2.95,-.5],[0,0,45],[.22,.22,.2])},
+sign:()=>{add('block','obsidian',[0,.1,0],[0,0,0],[2.6,.2,.7]);[-1.1,1.1].forEach(x=>add('block','iron_block',[x,.8,0],[0,0,0],[.1,1.2,.1]));add('block','glass',[0,1.5,0],[0,0,0],[2.4,1.1,.06]);
+ add('text',null,[0,1.65,.05],[0,0,0],[1.4,1.4,1],{text:'BLOCKFORGE',color:'#10B981'});add('text',null,[0,1.3,.05],[0,0,0],[.8,.8,1],{text:'Hecho con display entities',color:'#F3F4F6'});add('block','glowstone',[0,.3,.3],[0,0,0],[.5,.2,.2])}};
+$('#tpl').onchange=e=>{const t=T[e.target.value];if(!t)return;[...P].forEach(rm);t();select(null);e.target.value='';toast('Plantilla cargada')};
+
+/* ---------- exportación ---------- */
+const F=n=>{let s=(+n.toFixed(5)).toString();if(s==='-0')s='0';return s+'f'},V=a=>'['+a.map(F).join(',')+']';
+function pieceNbt(p){read(p);const m=p.mesh;m.updateMatrix();const q=m.quaternion,s=m.scale.toArray(),t=m.position.clone();
+ if(p.type==='block'){t.sub(new THREE.Vector3(s[0]/2,s[1]/2,s[2]/2).applyQuaternion(q))}
+ const tr=`transformation:{left_rotation:${V(q.toArray())},right_rotation:[0f,0f,0f,1f],translation:${V(t.toArray())},scale:${V(s)}}`;
+ const br=p.bright<15?`,brightness:{block:${p.bright},sky:${p.bright}}`:'';
+ if(p.type==='block')return`{id:"minecraft:block_display",block_state:{Name:"minecraft:${M[p.mat].id}"},${tr}${br}}`;
+ if(p.type==='item')return`{id:"minecraft:item_display",item:{id:"minecraft:${M[p.mat].id}",count:1},item_display:"none",${tr}${br}}`;
+ const js=JSON.stringify({text:p.text,color:p.color}).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+ return`{id:"minecraft:text_display",text:'${js}',billboard:"fixed",${tr}${br}}`}
+function cmd(){return`/summon minecraft:block_display ~ ~ ~ {Passengers:[${P.filter(p=>p.vis).map(pieceNbt).join(',')}]}`}
+$('#exp').onclick=()=>{try{if(!P.some(p=>p.vis)){toast('Añade al menos una pieza visible');return}
+ const c=cmd();$('#out').textContent=c;const n=c.length,e=$('#cnt');e.innerHTML=n>256?`<span class="wr">${n} caracteres: supera el límite del chat (256). Usa un bloque de comandos.</span>`:`<span class="ok">${n} caracteres: cabe en el chat</span>`;$('#md').classList.add('o')}catch(err){console.error(err);toast('Error al exportar: '+err.message)}};
+$('#cl').onclick=()=>$('#md').classList.remove('o');$('#md').onclick=e=>{if(e.target.id==='md')e.target.classList.remove('o')};
+$('#cp').onclick=async()=>{const c=$('#out').textContent;try{await navigator.clipboard.writeText(c);toast('Comando copiado')}catch{const r=document.createRange();r.selectNodeContents($('#out'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');toast('Comando copiado')}catch{toast('Selecciona y copia con Ctrl+C')}}};
+
+/* ---------- bucle ---------- */
+const rs=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',rs);rs();
+(function loop(){requestAnimationFrame(loop);orbit.update();R.render(sc,cam)})();
+applySnap();T.sword();list();insp();
+}catch(err){console.error(err);toast('Error: '+err.message)}
+</script></body></html>
