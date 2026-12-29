@@ -82,6 +82,72 @@ ol{color:var(--t2);line-height:1.7;padding-left:18px;margin:10px 0 0}
 </div>
 <div id="pm" class="glass"><button id="sv">Guardar proyecto (.summonlab.json)</button><button id="ld">Cargar proyecto…</button></div><input type="file" id="fl" accept=".json,application/json" hidden><div id="left" class="glass"></div><div id="right" class="glass"></div>
 <div id="dock" class="glass"><div id="tabs"><button data-t="add" class="on">+ Añadir</button><button data-t="lay">Capas</button><button data-t="prop">Propiedades</button></div><div id="dockBody"></div></div>
+<div id="pAdd" class="pn"><div class="tg"><button id="snap" class="on">Snap 0.125</button><button id="man" class="on">Maniquí</button></div><div style="padding:8px 10px 0"><input type="text" id="q" placeholder="Buscar bloque o ítem…" autocomplete="off"></div><div id="palW"></div><div id="cw" style="padding:0 10px 12px"><h4 style="margin:6px 0">ID de bloque / ítem personalizado</h4><input type="text" id="ncid" placeholder="minecraft:moss_block" spellcheck="false" autocapitalize="off" autocomplete="off"><div style="display:flex;gap:6px;margin-top:6px"><button id="nb" style="flex:1">+ Bloque</button><button id="ni" style="flex:1">+ Ítem</button></div><div style="color:var(--t2);font-size:11px;line-height:1.4;margin-top:5px">Cualquier ID válido (ej. minecraft:beacon). Si no está en el catálogo, la vista previa es una textura neutra.</div></div></div>
+<div id="pLay" class="pn"><h4>Capas</h4><div id="list"></div></div>
+<div id="pProp" class="pn"><h4>Propiedades</h4><div id="insp"></div></div>
+<div id="md"><div id="box" class="glass"><b style="font-size:16px">Comando /summon</b><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><label for="ver" style="color:var(--t2)">Versión de Minecraft</label><select id="ver" style="width:auto;flex:1;min-width:220px"><option value="modern">Java 1.20.5 – 1.21+ (Recomendado)</option><option value="legacy">Java 1.19.4 – 1.20.4 (Legacy NBT)</option></select><label for="poff" style="color:var(--t2)">Ajuste Y pasajero</label><input type="number" id="poff" step="0.01" value="0.43125" style="width:96px"></div><div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label for="pos" style="color:var(--t2)">Posición</label><select id="pos" style="width:auto;flex:1;min-width:220px"><option value="~ ~1 ~">Encima del bloque de comandos (~ ~1 ~)</option><option value="~ ~ ~">En los pies del jugador (~ ~ ~)</option><option value="~2 ~ ~">Al frente / Al lado (~2 ~ ~)</option></select></div><div id="out"></div><div style="margin:-2px 0 10px"><button id="ck">Copiar comando para borrar cerca (10 bloques)</button><div style="color:var(--t2);font-size:11px;line-height:1.4;margin-top:5px">Colócate junto a la figura y ejecútalo: <code>/kill @e[type=block_display,distance=..10]</code>. Si tu modelo tiene ítems o textos, repítelo cambiando <code>block_display</code> por <code>item_display</code> / <code>text_display</code>.</div></div>
+ <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="cnt" id="cnt"></span><span><button id="cp" class="on">Copiar</button> <button id="cl">Cerrar</button></span></div>
+ <div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:6px;padding:9px 11px;color:#fcd9a0;line-height:1.5;margin-top:10px"><b>Solo Java Edition 1.19.4+.</b> Las entidades <code>block_display</code>, <code>item_display</code> y <code>text_display</code> no existen en Bedrock. Si el comando supera los 256 caracteres, pégalo en un <b>Bloque de Comandos</b>.</div><ol><li>Abre un mundo de Minecraft Java con trucos activados y elige arriba tu versión.</li><li>Si pasa de 256 caracteres, pégalo en un bloque de comandos (el chat no lo admite).</li><li>Colócate donde quieras la base: las piezas salen relativas a <code>~ ~ ~</code>. La cara frontal de los textos mira al sur (+Z).</li><li>Las piezas son entidades: no se rompen picando. Para borrarlas usa el botón «Copiar comando para borrar».</li></ol><p style="margin:12px 0 0;font-size:11px;color:var(--t2);line-height:1.4">SummonLab es una herramienta creada por la comunidad. No está afiliada ni respaldada por Mojang Studios o Microsoft.</p></div></div>
+<div id="toast"></div><div id="hl"></div><div id="tip" class="glass"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+function toast(t){var e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},1600)}
+function fail(m){var s=$('#stat');s.className='err';s.style.display='block';s.textContent=m}
+if(typeof THREE==='undefined'||!THREE.OrbitControls||!THREE.TransformControls){fail('No se pudo cargar Three.js. Revisa tu conexión a internet y recarga la página.');return}
+try{
+var seed=7;function rnd(){return(seed=(seed*16807)%2147483647)/2147483647}
+function mk(fn){var c=document.createElement('canvas');c.width=c.height=16;fn(c.getContext('2d'));var t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.encoding=THREE.sRGBEncoding;return t}
+function nz(x,b,cs,p){p=p||.4;x.fillStyle=b;x.fillRect(0,0,16,16);for(var i=0;i<16;i++)for(var j=0;j<16;j++)if(rnd()<p){x.fillStyle=cs[rnd()*cs.length|0];x.fillRect(i,j,1,1)}}
+function px(x,c,l){x.fillStyle=c;l.forEach(function(a){x.fillRect(a[0],a[1],1,1)})}
+function bord(x,c){x.strokeStyle=c;x.lineWidth=1;x.strokeRect(.5,.5,15,15)}
+function diag(x,c,a,b,w){x.fillStyle=c;for(var i=a;i<=b;i++)x.fillRect(i,15-i,w||1,1)}
+function RC(x,c,a,b,w,h){x.fillStyle=c;x.fillRect(a,b,w,h)}
+function circ(x,c,cx,cy,r){x.fillStyle=c;for(var i=0;i<16;i++)for(var j=0;j<16;j++)if((i-cx)*(i-cx)+(j-cy)*(j-cy)<=r*r)x.fillRect(i,j,1,1)}
+function brk(x,b,cs,ln){nz(x,b,cs,.3);[0,5,10,15].forEach(function(y){RC(x,ln,0,y,16,1)});RC(x,ln,12,0,1,5);RC(x,ln,6,5,1,5);RC(x,ln,12,10,1,5)}
+function pl(x,b,cs,ln){nz(x,b,cs,.3);[3,7,11,15].forEach(function(y){RC(x,ln,0,y,16,1)})}
+function bark(x,b){RC(x,b,0,0,16,16);for(var i=0;i<16;i++)RC(x,['#00000033','#ffffff22','#00000055'][rnd()*3|0],i,0,1,16)}
+function logTop(x,bk,wd){RC(x,wd,0,0,16,16);RC(x,bk,0,0,16,2);RC(x,bk,0,14,16,2);RC(x,bk,0,0,2,16);RC(x,bk,14,0,2,16);x.strokeStyle=bk;x.lineWidth=1;x.strokeRect(5.5,5.5,5,5)}
+function sword(x,b,h,d,g){diag(x,b,3,12,2);diag(x,h,4,12,1);px(x,d,[[12,3],[13,2],[13,3]]);RC(x,g,2,11,4,1);RC(x,g,4,9,1,4);diag(x,'#6b5230',1,3);px(x,'#3d2c14',[[1,15],[0,15]])}
+function head(x,main,dark,pts){px(x,dark,pts.map(function(p){return[p[0],p[1]+1]}));px(x,main,pts)}
+var M={
+/* Construcción y madera */
+stone:{n:'Piedra',c:'c',d:x=>nz(x,'#7f7f7f',['#6d6d6d','#8e8e8e','#767676'])},
+stone_bricks:{n:'Ladrillos',c:'c',d:x=>brk(x,'#7a7a7a',['#6c6c6c','#868686'],'#4f4f4f')},
+mossy_stone_bricks:{n:'Ladr. musgosos',c:'c',d:x=>{brk(x,'#7a7a7a',['#6c6c6c','#868686'],'#4f4f4f');for(var i=0;i<26;i++)px(x,['#4f7d36','#5f9444','#3f6a2c'][i%3],[[rnd()*16|0,rnd()*16|0]])}},
+deepslate:{n:'Pizarra profunda',c:'c',d:x=>{nz(x,'#4b4b52',['#3c3c43','#5a5a62','#35353b'],.45);RC(x,'#33333a',0,5,16,1);RC(x,'#33333a',0,11,16,1)}},
+smooth_quartz:{n:'Cuarzo liso',c:'c',d:x=>{nz(x,'#ece6dc',['#fffaf0','#ddd5c8'],.18);bord(x,'#d6cfc2')}},
+white_concrete:{n:'Hormigón blanco',c:'c',d:x=>nz(x,'#cfd5d6',['#c4cbcc','#dde2e3'],.12)},
+black_concrete:{n:'Hormigón negro',c:'c',d:x=>nz(x,'#08090f',['#10121a','#04050a'],.12)},
+cyan_terracotta:{n:'Terracota cian',c:'c',d:x=>nz(x,'#586b6b',['#4f6161','#627575'],.3)},
+oak_planks:{n:'Roble',c:'c',d:x=>pl(x,'#a8844f',['#9a7646','#b5915a'],'#6e5230')},
+spruce_planks:{n:'Abeto',c:'c',d:x=>pl(x,'#6a4a2a',['#5c3f22','#785533'],'#3f2a14')},
+dark_oak_planks:{n:'Roble oscuro',c:'c',d:x=>pl(x,'#3e2912',['#46301a','#33200d'],'#24170a')},
+oak_log:{n:'Tronco roble',c:'c',d:x=>bark(x,'#6b5230'),top:x=>logTop(x,'#6b5230','#b89260')},
+spruce_log:{n:'Tronco abeto',c:'c',d:x=>bark(x,'#3a2815'),top:x=>logTop(x,'#3a2815','#7a5a36')},
+/* Minerales y luces */
+gold_block:{n:'Oro',c:'m',d:x=>{nz(x,'#f7d23e',['#fff08a','#e8b92a'],.35);bord(x,'#c8921a')}},
+iron_block:{n:'Hierro',c:'m',d:x=>{nz(x,'#d8d8d8',['#eee','#c4c4c4'],.3);bord(x,'#a9a9a9')}},
+diamond_block:{n:'Diamante',c:'m',d:x=>{nz(x,'#4fd8d0',['#9bf2ec','#33b9b2'],.35);bord(x,'#2a9a94')}},
+emerald_block:{n:'Esmeralda',c:'m',d:x=>{nz(x,'#19b04a',['#5bea86','#0f8a37'],.35);bord(x,'#0c6a2a')}},
+redstone_block:{n:'Redstone',c:'m',d:x=>{nz(x,'#a81408',['#d02a14','#7a0c04','#ff4a2a'],.45);bord(x,'#6e0c04')}},
+lapis_block:{n:'Lapislázuli',c:'m',d:x=>{nz(x,'#1c3f9e',['#3b63cf','#10286e'],.4);px(x,'#e8efff',[[3,4],[9,2],[12,9],[5,12],[10,13]]);bord(x,'#14297a')}},
+amethyst_block:{n:'Amatista',c:'m',d:x=>nz(x,'#8a5fc4',['#a77fdc','#6f45a8','#c9a8f0'],.5)},
+glowstone:{n:'Piedra luminosa',c:'m',em:'#ffcc66',d:x=>nz(x,'#c99a4b',['#ffe08a','#a87a32','#fff0b0'],.55)},
+sea_lantern:{n:'Linterna del mar',c:'m',em:'#aaffee',d:x=>{nz(x,'#a5d8d6',['#c9f0ee','#86bcbc'],.3);RC(x,'#6fa2a8',0,7,16,2);RC(x,'#6fa2a8',7,0,2,16);bord(x,'#e8fffc')}},
+ochre_froglight:{n:'Rana ocre',c:'m',em:'#ffe9a0',d:x=>{nz(x,'#f4e8a2',['#e8d27a','#fff6c8'],.4);bord(x,'#d9b84a');RC(x,'#d9b84a',0,7,16,1)}},
+magma_block:{n:'Magma',c:'m',em:'#ff5a10',d:x=>{nz(x,'#4a1608',['#ff7a1a','#ffb347','#2a0c04'],.45);[[2,3,5,1],[8,9,5,1],[1,12,4,1],[10,2,1,4]].forEach(a=>RC(x,'#ff7a1a',a[0],a[1],a[2],a[3]))}},
+/* Decoración y naturaleza */
+obsidian:{n:'Obsidiana',c:'d',d:x=>nz(x,'#14101f',['#2a1d4a','#0b0812','#3a2a63'],.35)},
+crying_obsidian:{n:'Obsidiana llorosa',c:'d',em:'#7a22c0',d:x=>{nz(x,'#14101f',['#2a1d4a','#0b0812','#3a2a63'],.35);for(var i=0;i<12;i++)px(x,['#9a30e0','#7a1fc0','#b45cf0'][i%3],[[rnd()*16|0,rnd()*16|0]])}},
+oak_leaves:{n:'Hojas roble',c:'d',d:x=>nz(x,'#3d8a28',['#2d6b1c','#4fa536','#235a14'],.6)},
+cherry_leaves:{n:'Hojas cerezo',c:'d',min:'1.20',d:x=>nz(x,'#f0a8c8',['#e888b4','#fbd0e4','#d86ea2'],.6)},
+grass_block:{n:'Césped',c:'d',d:x=>{nz(x,'#86603f',['#6f4d30','#9a7149'],.5);RC(x,'#5aa032',0,0,16,3);for(var i=0;idiv id="right" class="glass"></div>
+<div id="dock" class="glass"><div id="tabs"><button data-t="add" class="on">+ Añadir</button><button data-t="lay">Capas</button><button data-t="prop">Propiedades</button></div><div id="dockBody"></div></div>
 <div id="pAdd" class="pn"><div class="tg"><button id="snap" class="on">Snap 0.125</button><button id="man" class="on">Maniquí</button></div><div style="padding:8px 10px 0"><input type="text" id="q" placeholder="Buscar bloque o ítem…" autocomplete="off"></div><div id="palW"></div></div>
 <div id="pLay" class="pn"><h4>Capas</h4><div id="list"></div></div>
 <div id="pProp" class="pn"><h4>Propiedades</h4><div id="insp"></div></div>
@@ -373,6 +439,9 @@ pal();applySnap();place();boot();setMode('translate');list();insp();stat();hist(
 (function loop(){requestAnimationFrame(loop);orbit.update();R.render(sc,cam);gizmo()})();
 }catch(err){console.error(err);fail('Error al iniciar: '+err.message)}
 })();
+</script>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
