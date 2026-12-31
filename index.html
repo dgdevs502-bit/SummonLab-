@@ -399,4 +399,9 @@ pal();applySnap();place();boot();setMode('translate');list();insp();stat();hist(
 (function loop(){requestAnimationFrame(loop);orbit.update();R.render(sc,cam);gizmo()})();
 }catch(err){console.error(err);fail('Error al iniciar: '+err.message)}
 })();
-</script></body></html>
+</script>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body></html>
